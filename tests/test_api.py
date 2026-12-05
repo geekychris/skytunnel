@@ -11,8 +11,8 @@ from httpx import ASGITransport, AsyncClient
 from tunnelctl.api.app import create_app
 from tunnelctl.state import StateStore
 
-
 TOKEN = "test-token"
+
 
 @pytest_asyncio.fixture
 async def client(sample_config, state_store, tmp_path):
