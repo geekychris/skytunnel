@@ -6,10 +6,11 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
+from tunnelctl.api.auth import announce_generated_token, require_token, resolve_api_token
 from tunnelctl.api.routes import config as config_routes
 from tunnelctl.api.routes import endpoints as endpoint_routes
 from tunnelctl.api.routes import status as status_routes
@@ -32,11 +33,13 @@ class AppState:
         config_path: Path,
         state: StateStore,
         manager: TunnelManager | None = None,
+        api_token: str = "",
     ) -> None:
         self.config = config
         self.config_path = config_path
         self.state = state
         self.manager = manager
+        self.api_token = api_token
         self.templates = Jinja2Templates(directory=str(WEB_DIR / "templates"))
 
 
@@ -45,9 +48,14 @@ def create_app(
     config_path: Path,
     state: StateStore,
     manager: TunnelManager | None = None,
+    api_token: str | None = None,
 ) -> FastAPI:
     """Create and configure the FastAPI application."""
-    app_state = AppState(config, config_path, state, manager)
+    if api_token is None:
+        api_token, generated = resolve_api_token(config.global_.api_token)
+        if generated:
+            announce_generated_token(api_token)
+    app_state = AppState(config, config_path, state, manager, api_token)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -66,10 +74,15 @@ def create_app(
         app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
 
     # Include API routes
-    app.include_router(status_routes.router, prefix="/api")
-    app.include_router(tunnel_routes.router, prefix="/api")
-    app.include_router(endpoint_routes.router, prefix="/api")
-    app.include_router(config_routes.router, prefix="/api")
+    auth = [Depends(require_token)]
+    app.include_router(status_routes.router, prefix="/api", dependencies=auth)
+    app.include_router(tunnel_routes.router, prefix="/api", dependencies=auth)
+    app.include_router(endpoint_routes.router, prefix="/api", dependencies=auth)
+    app.include_router(config_routes.router, prefix="/api", dependencies=auth)
+
+    @app.get("/healthz", include_in_schema=False)
+    async def healthz() -> dict[str, str]:
+        return {"status": "ok"}
 
     # Web UI routes
     from tunnelctl.api.routes import web as web_routes

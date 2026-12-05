@@ -12,6 +12,8 @@ from tunnelctl.api.app import create_app
 from tunnelctl.state import StateStore
 
 
+TOKEN = "test-token"
+
 @pytest_asyncio.fixture
 async def client(sample_config, state_store, tmp_path):
     config_path = tmp_path / "config.yaml"
@@ -26,9 +28,11 @@ async def client(sample_config, state_store, tmp_path):
     }
     config_path.write_text(yaml.dump(data))
 
-    app = create_app(sample_config, config_path, state_store)
+    app = create_app(sample_config, config_path, state_store, api_token=TOKEN)
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as c:
+    async with AsyncClient(
+        transport=transport, base_url="http://test", headers={"Authorization": f"Bearer {TOKEN}"}
+    ) as c:
         yield c
 
 

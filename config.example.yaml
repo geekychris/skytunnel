@@ -5,7 +5,10 @@ global:
   log_level: INFO
   state_db: ./tunnelctl.db      # SQLite path (":memory:" for in-memory)
   api_port: 8080
-  api_host: 0.0.0.0
+  api_host: 127.0.0.1
+  # api_token: ${TUNNELCTL_API_TOKEN}   # required by /api; generated at startup if unset
+  # ssh_known_hosts: ~/.ssh/known_hosts  # endpoint host keys are verified against this file
+  # ssh_insecure_skip_host_key_check: false  # INSECURE local-dev opt-in; leave off
 
 telegram:
   enabled: false

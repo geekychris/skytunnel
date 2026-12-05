@@ -9,6 +9,8 @@ from typing import TYPE_CHECKING
 
 import asyncssh
 
+from tunnelctl.hostkeys import known_hosts_option
+
 if TYPE_CHECKING:
     from tunnelctl.config import EndpointConfig, GlobalConfig, TunnelConfig
     from tunnelctl.state import StateStore
@@ -124,7 +126,10 @@ class SingleTunnel:
             port=self.endpoint.port,
             username=self.endpoint.user,
             client_keys=[key_path],
-            known_hosts=None,  # TODO: proper host key verification
+            known_hosts=known_hosts_option(
+                self.global_config.ssh_known_hosts,
+                insecure=self.global_config.ssh_insecure_skip_host_key_check,
+            ),
             keepalive_interval=30,
             keepalive_count_max=3,
         )
