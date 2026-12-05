@@ -440,7 +440,7 @@ global:
   # FastAPI server bind address and port.
   # The web dashboard, REST API, CLI, and Telegram bot all use this.
   api_port: 8080
-  api_host: 0.0.0.0
+  api_host: 127.0.0.1
 
 # ============================================================================
 # Telegram Integration (optional)
@@ -535,7 +535,10 @@ tunnels:
 | `log_level` | string | INFO | DEBUG, INFO, WARNING, ERROR |
 | `state_db` | string | ./tunnelctl.db | SQLite path, or ":memory:" |
 | `api_port` | int | 8080 | REST API / web dashboard port |
-| `api_host` | string | 0.0.0.0 | Bind address |
+| `api_host` | string | 127.0.0.1 | Bind address (loopback by default; use 0.0.0.0 only deliberately, e.g. in Docker) |
+| `api_token` | string | (env `TUNNELCTL_API_TOKEN`, else random) | Bearer token required for `/api/*`; a generated token is printed once to stderr |
+| `ssh_known_hosts` | string | ~/.ssh/known_hosts | File SSH host keys are verified against |
+| `ssh_insecure_skip_host_key_check` | bool | false | INSECURE local-dev opt-in; also env `TUNNELCTL_INSECURE_SKIP_HOST_KEY_CHECK=1` |
 
 #### Endpoint
 
@@ -1067,10 +1070,10 @@ http://home.example.com:8501
 
 ### API Security
 
-- The web dashboard and API bind to `0.0.0.0:8080` by default. In production, either:
-  - Bind to `127.0.0.1` and access via SSH tunnel or VPN
-  - Place behind a reverse proxy with authentication
-  - Use a firewall to restrict access
+- The API binds to `127.0.0.1:8080` by default. Every `/api/*` call requires `Authorization: Bearer <token>`; set `global.api_token` or `TUNNELCTL_API_TOKEN` (otherwise a random token is generated and printed once to stderr). `/healthz` is unauthenticated and returns only `{"status":"ok"}`. The CLI reads the token from `TUNNELCTL_API_TOKEN`; the web UI prompts for it.
+- To expose it remotely, set `api_host` explicitly and put it behind TLS/VPN. In Docker, set `api_host: 0.0.0.0` inside the container and publish the port on host loopback (see `docker/agent/docker-compose.yml`).
+- **SSH host keys are verified** against `global.ssh_known_hosts` (default `~/.ssh/known_hosts`). Add endpoint keys first (`ssh-keyscan -p PORT HOST >> ~/.ssh/known_hosts`, then verify the fingerprint out of band). Unknown or changed keys are refused. Local-dev only: `ssh_insecure_skip_host_key_check: true` or `TUNNELCTL_INSECURE_SKIP_HOST_KEY_CHECK=1` disables the check (off by default).
+- **Upgrade note (breaking):** existing deployments need a known_hosts entry per endpoint, an API token for CLI/UI clients, and an explicit `api_host` if they relied on `0.0.0.0`.
 
 ### Telegram Bot
 
