@@ -7,7 +7,9 @@ services:
     container_name: tunnelctl-agent
     restart: unless-stopped
     ports:
-      - "8080:8080"       # Web dashboard + API
+      # Published on host loopback only; set global.api_host: 0.0.0.0 in the container config
+      # (required for the port mapping) and global.api_token / TUNNELCTL_API_TOKEN.
+      - "127.0.0.1:8080:8080"
     volumes:
       - ./config:/app/config
       - ./ssh:/root/.ssh:ro

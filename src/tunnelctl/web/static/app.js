@@ -2,22 +2,38 @@
 
 const API = '';
 
+function authHeaders(extra) {
+    let token = localStorage.getItem('tunnelctl_token');
+    if (!token) {
+        token = prompt('tunnelctl API token:') || '';
+        localStorage.setItem('tunnelctl_token', token);
+    }
+    return Object.assign({'Authorization': 'Bearer ' + token}, extra || {});
+}
+
+function checkAuth(resp) {
+    if (resp.status === 401) localStorage.removeItem('tunnelctl_token');
+    return resp;
+}
+
 async function fetchJSON(url) {
-    const resp = await fetch(API + url);
+    const resp = await fetch(API + url, {headers: authHeaders()});
+    checkAuth(resp);
     return resp.json();
 }
 
 async function postJSON(url, data) {
     const resp = await fetch(API + url, {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: authHeaders({'Content-Type': 'application/json'}),
         body: JSON.stringify(data),
     });
     return resp.json();
 }
 
 async function deleteJSON(url) {
-    const resp = await fetch(API + url, {method: 'DELETE'});
+    const resp = await fetch(API + url, {method: 'DELETE', headers: authHeaders()});
+    checkAuth(resp);
     return resp.json();
 }
 
