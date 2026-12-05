@@ -96,3 +96,11 @@ def test_tunnel_endpoints_default():
     # Empty endpoints list means "all endpoints"
     assert cfg.tunnels[0].endpoints == []
     assert cfg.tunnels[0].protocol == "tcp"
+
+
+def test_secure_defaults():
+    from tunnelctl.config import GlobalConfig
+
+    g = GlobalConfig()
+    assert g.api_host == "127.0.0.1"
+    assert g.insecure_skip_host_key_check is False

@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
 from tunnelctl.api.app import create_app
-from tunnelctl.state import StateStore
+
+TOKEN = "test-token"
 
 
 @pytest_asyncio.fixture
@@ -26,9 +25,14 @@ async def client(sample_config, state_store, tmp_path):
     }
     config_path.write_text(yaml.dump(data))
 
+    sample_config.global_.api_token = TOKEN
     app = create_app(sample_config, config_path, state_store)
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as c:
+    async with AsyncClient(
+        transport=transport,
+        base_url="http://test",
+        headers={"Authorization": f"Bearer {TOKEN}"},
+    ) as c:
         yield c
 
 
@@ -113,3 +117,31 @@ async def test_config_reload(client):
     resp = await client.post("/api/config/reload")
     assert resp.status_code == 200
     assert "reloaded" in resp.json()["message"].lower()
+
+
+BAD_AUTH = [None, "Bearer wrong", "Basic test-token", ""]
+PROTECTED = [("get", "/api/tunnels"), ("get", "/api/status"), ("post", "/api/config/reload")]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("auth", BAD_AUTH)
+async def test_api_rejects_unauthenticated(client, auth):
+    for method, path in PROTECTED:
+        headers = {"Authorization": auth} if auth is not None else {}
+        client.headers.pop("Authorization", None)
+        resp = await client.request(method, path, headers=headers)
+        assert resp.status_code == 401, path
+
+
+@pytest.mark.asyncio
+async def test_api_generates_token_when_unconfigured(
+    sample_config, state_store, tmp_path, monkeypatch
+):
+    monkeypatch.delenv("TUNNELCTL_API_TOKEN", raising=False)
+    app = create_app(sample_config, tmp_path / "c.yaml", state_store)
+    generated = app.state.tunnelctl.api_token
+    assert len(generated) >= 32
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+        assert (await c.get("/api/tunnels")).status_code == 401
+        ok = await c.get("/api/tunnels", headers={"Authorization": f"Bearer {generated}"})
+        assert ok.status_code == 200

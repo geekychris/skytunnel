@@ -6,10 +6,11 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
+from tunnelctl.api.auth import require_token, resolve_api_token
 from tunnelctl.api.routes import config as config_routes
 from tunnelctl.api.routes import endpoints as endpoint_routes
 from tunnelctl.api.routes import status as status_routes
@@ -37,6 +38,7 @@ class AppState:
         self.config_path = config_path
         self.state = state
         self.manager = manager
+        self.api_token = resolve_api_token(config.global_.api_token)
         self.templates = Jinja2Templates(directory=str(WEB_DIR / "templates"))
 
 
@@ -66,10 +68,18 @@ def create_app(
         app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
 
     # Include API routes
-    app.include_router(status_routes.router, prefix="/api")
-    app.include_router(tunnel_routes.router, prefix="/api")
-    app.include_router(endpoint_routes.router, prefix="/api")
-    app.include_router(config_routes.router, prefix="/api")
+    app.include_router(
+        status_routes.router, prefix="/api", dependencies=[Depends(require_token)]
+    )
+    app.include_router(
+        tunnel_routes.router, prefix="/api", dependencies=[Depends(require_token)]
+    )
+    app.include_router(
+        endpoint_routes.router, prefix="/api", dependencies=[Depends(require_token)]
+    )
+    app.include_router(
+        config_routes.router, prefix="/api", dependencies=[Depends(require_token)]
+    )
 
     # Web UI routes
     from tunnelctl.api.routes import web as web_routes

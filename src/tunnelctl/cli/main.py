@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime
+import os
 from pathlib import Path
 
 import httpx
@@ -12,13 +13,20 @@ from rich.table import Table
 console = Console()
 
 
+def _client() -> httpx.AsyncClient:
+    """HTTP client that sends the API token from TUNNELCTL_API_TOKEN, if set."""
+    token = os.environ.get("TUNNELCTL_API_TOKEN", "")
+    headers = {"Authorization": f"Bearer {token}"} if token else {}
+    return httpx.AsyncClient(headers=headers)
+
+
 async def cmd_status(api_url: str, endpoint_name: str | None = None) -> None:
     """Display tunnel statuses in a table."""
     url = f"{api_url}/api/status"
     if endpoint_name:
         url = f"{api_url}/api/status/{endpoint_name}"
 
-    async with httpx.AsyncClient() as client:
+    async with _client() as client:
         resp = await client.get(url)
         if resp.status_code != 200:
             console.print(f"[red]Error: {resp.text}[/red]")
@@ -73,7 +81,7 @@ async def cmd_tunnels(
     subdomain: str | None = None,
 ) -> None:
     """Manage tunnel definitions."""
-    async with httpx.AsyncClient() as client:
+    async with _client() as client:
         if action == "list":
             resp = await client.get(f"{api_url}/api/tunnels")
             tunnels = resp.json()
@@ -134,6 +142,7 @@ async def cmd_check(config_path: Path) -> None:
     import asyncssh
 
     from tunnelctl.config import load_config
+    from tunnelctl.hostkeys import known_hosts_option
 
     cfg = load_config(config_path)
 
@@ -146,7 +155,10 @@ async def cmd_check(config_path: Path) -> None:
                 port=ep.port,
                 username=ep.user,
                 client_keys=[key_path],
-                known_hosts=None,
+                known_hosts=known_hosts_option(
+                    cfg.global_.known_hosts,
+                    insecure=cfg.global_.insecure_skip_host_key_check,
+                ),
                 login_timeout=10,
             )
             conn.close()
@@ -157,7 +169,7 @@ async def cmd_check(config_path: Path) -> None:
 
 async def cmd_reload(api_url: str) -> None:
     """Reload agent configuration."""
-    async with httpx.AsyncClient() as client:
+    async with _client() as client:
         resp = await client.post(f"{api_url}/api/config/reload")
         if resp.status_code == 200:
             data = resp.json()
@@ -168,7 +180,7 @@ async def cmd_reload(api_url: str) -> None:
 
 async def cmd_logs(api_url: str, limit: int = 50, tunnel: str | None = None) -> None:
     """Display recent logs."""
-    async with httpx.AsyncClient() as client:
+    async with _client() as client:
         params: dict = {"limit": limit}
         if tunnel:
             params["tunnel"] = tunnel

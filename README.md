@@ -440,7 +440,7 @@ global:
   # FastAPI server bind address and port.
   # The web dashboard, REST API, CLI, and Telegram bot all use this.
   api_port: 8080
-  api_host: 0.0.0.0
+  api_host: 127.0.0.1
 
 # ============================================================================
 # Telegram Integration (optional)
@@ -535,7 +535,10 @@ tunnels:
 | `log_level` | string | INFO | DEBUG, INFO, WARNING, ERROR |
 | `state_db` | string | ./tunnelctl.db | SQLite path, or ":memory:" |
 | `api_port` | int | 8080 | REST API / web dashboard port |
-| `api_host` | string | 0.0.0.0 | Bind address |
+| `api_host` | string | 127.0.0.1 | Bind address (loopback by default) |
+| `api_token` | string | (random) | Bearer token for `/api/*`; falls back to `TUNNELCTL_API_TOKEN`, else a random token is generated and logged at startup. CLI commands read `TUNNELCTL_API_TOKEN`. |
+| `known_hosts` | string | ~/.ssh/known_hosts | known_hosts file used to verify endpoint SSH host keys (unknown keys are refused) |
+| `insecure_skip_host_key_check` | bool | false | Local dev only: disable host key verification (also `TUNNELCTL_INSECURE_SKIP_HOST_KEY_CHECK=1`) |
 
 #### Endpoint
 

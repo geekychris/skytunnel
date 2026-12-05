@@ -37,7 +37,14 @@ class GlobalConfig(BaseModel):
     log_level: str = "INFO"
     state_db: str = "./tunnelctl.db"
     api_port: int = 8080
-    api_host: str = "0.0.0.0"
+    api_host: str = "127.0.0.1"
+    # Bearer token required by the management API. If empty, TUNNELCTL_API_TOKEN
+    # is used; if that is unset too, a random token is generated at startup.
+    api_token: str = ""
+    # known_hosts file used to verify SSH endpoint host keys.
+    known_hosts: str = "~/.ssh/known_hosts"
+    # Opt-in, local development only: disable SSH host key verification.
+    insecure_skip_host_key_check: bool = False
 
 
 class TelegramConfig(BaseModel):
