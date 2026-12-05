@@ -1070,10 +1070,10 @@ http://home.example.com:8501
 
 ### API Security
 
-- The web dashboard and API bind to `0.0.0.0:8080` by default. In production, either:
-  - Bind to `127.0.0.1` and access via SSH tunnel or VPN
-  - Place behind a reverse proxy with authentication
-  - Use a firewall to restrict access
+- **Bind address**: the web dashboard and API bind to `127.0.0.1:8080` by default. Set `global.api_host` (e.g. `0.0.0.0`) only if you need remote access, and then pair it with a reverse proxy/TLS or firewall. Docker deployments must set `api_host: 0.0.0.0` explicitly (and an `api_token`) for the published port to work.
+- **Token auth**: every `/api/*` route requires `Authorization: Bearer <token>`. Set `global.api_token` or the `TUNNELCTL_API_TOKEN` environment variable (also read by the CLI). If neither is set, a random token is generated per run and printed once to stderr (not logged); it changes on restart, so set a fixed one for real use. The dashboard pages themselves serve only static shells; the browser UI prompts for the token. `GET /healthz` is an unauthenticated liveness probe that returns only `{"ok": true}`.
+- **SSH host keys are verified**: connections use `~/.ssh/known_hosts` (override with `global.known_hosts`). Unknown or changed keys are refused, and a missing file trusts nothing, so populate it first, e.g. `ssh-keyscan -p <port> <endpoint> >> ~/.ssh/known_hosts` (verify the fingerprint out of band). For local development only, `global.insecure_skip_host_key_check: true` or `TUNNELCTL_INSECURE_SKIP_HOST_KEY_CHECK=1` (also `true`/`yes`) disables verification; it is off by default.
+- **Upgrading**: existing deployments that relied on the old defaults (0.0.0.0 bind, no auth, unverified host keys) must add a token, known_hosts entries, and any explicit `api_host`.
 
 ### Telegram Bot
 

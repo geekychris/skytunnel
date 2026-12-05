@@ -47,4 +47,4 @@ ENTRYPOINT ["tini", "--"]
 CMD ["tunnelctl", "agent", "--config", "/app/config/config.yaml"]
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD python3 -c "import urllib.request; urllib.request.urlopen('http://localhost:8080/api/status')" || exit 1
+    CMD python3 -c "import urllib.request; urllib.request.urlopen('http://localhost:8080/healthz')" || exit 1

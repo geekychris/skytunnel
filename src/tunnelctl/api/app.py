@@ -81,6 +81,11 @@ def create_app(
         config_routes.router, prefix="/api", dependencies=[Depends(require_token)]
     )
 
+    @app.get("/healthz", tags=["health"])
+    async def healthz() -> dict[str, bool]:
+        """Unauthenticated liveness probe (for container healthchecks); no data."""
+        return {"ok": True}
+
     # Web UI routes
     from tunnelctl.api.routes import web as web_routes
 

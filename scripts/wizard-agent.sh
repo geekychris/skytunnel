@@ -317,7 +317,7 @@ header "Step 7/7: Generate Configuration & Install Service"
 
 # --- Write config.yaml ---
 API_PORT=$(ask "Web dashboard / API port" "8080")
-API_HOST=$(ask "API bind address" "0.0.0.0")
+API_HOST=$(ask "API bind address (127.0.0.1 = local only)" "127.0.0.1")
 LOG_LEVEL=$(ask "Log level (DEBUG/INFO/WARNING/ERROR)" "INFO")
 
 cat > "$CONFIG_PATH" << EOF

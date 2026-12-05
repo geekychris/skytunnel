@@ -125,12 +125,32 @@ PROTECTED = [("get", "/api/tunnels"), ("get", "/api/status"), ("post", "/api/con
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("auth", BAD_AUTH)
-async def test_api_rejects_unauthenticated(client, auth):
-    for method, path in PROTECTED:
-        headers = {"Authorization": auth} if auth is not None else {}
-        client.headers.pop("Authorization", None)
-        resp = await client.request(method, path, headers=headers)
-        assert resp.status_code == 401, path
+@pytest.mark.parametrize("method,path", PROTECTED)
+async def test_api_rejects_unauthenticated(client, auth, method, path):
+    client.headers.pop("Authorization", None)
+    headers = {"Authorization": auth} if auth is not None else {}
+    resp = await client.request(method, path, headers=headers)
+    assert resp.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_healthz_is_unauthenticated_and_minimal(client):
+    client.headers.pop("Authorization", None)
+    resp = await client.get("/healthz")
+    assert resp.status_code == 200
+    assert resp.json() == {"ok": True}
+
+
+@pytest.mark.asyncio
+async def test_generated_token_not_logged(
+    sample_config, state_store, tmp_path, monkeypatch, caplog, capsys
+):
+    monkeypatch.delenv("TUNNELCTL_API_TOKEN", raising=False)
+    sample_config.global_.api_token = ""
+    app = create_app(sample_config, tmp_path / "c.yaml", state_store)
+    token = app.state.tunnelctl.api_token
+    assert token not in caplog.text
+    assert token in capsys.readouterr().err
 
 
 @pytest.mark.asyncio

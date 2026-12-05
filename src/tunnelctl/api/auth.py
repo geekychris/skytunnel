@@ -6,6 +6,7 @@ import hmac
 import logging
 import os
 import secrets
+import sys
 
 from fastapi import HTTPException, Request
 
@@ -20,11 +21,13 @@ def resolve_api_token(configured: str = "") -> str:
     if token:
         return token
     token = secrets.token_urlsafe(32)
+    # Never put the credential in the log stream; show it once on the console.
     logger.warning(
-        "No API token configured (global.api_token / %s); generated one for this run: %s",
+        "No API token configured (set global.api_token or %s); generated a "
+        "temporary one for this run (printed to stderr). It changes on every restart.",
         TOKEN_ENV_VAR,
-        token,
     )
+    print(f"tunnelctl: temporary API token: {token}", file=sys.stderr, flush=True)
     return token
 
 
